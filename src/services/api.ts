@@ -28,7 +28,6 @@ const createApiClient = (): AxiosInstance => {
       if (error.response?.status === 401) {
         // Token invalid, redirect to login
         localStorage.removeItem('token');
-        window.location.href = '/login';
       }
       return Promise.reject(error);
     }
@@ -53,10 +52,12 @@ export const authAPI = {
 
 // ALERTS ENDPOINTS
 export const alertsAPI = {
-  getAlerts: async (params?: { status?: string; severity?: string; page?: number }) => {
-    const response = await api.get<{ data: Alert[]; total: number; page: number }>('/alerts', { params });
-    return response.data;
-  },
+    
+  getAlerts: async (params?: { status?: string; severity?: string; page?: number }): Promise<Alert[]> => {
+  const response = await api.get<Alert[]>('/alerts', { params });
+  console.log("response------->", response.data);
+  return response.data; // return the array directly
+},
 
   getAlert: async (id: number) => {
     const response = await api.get<Alert>(`/alerts/${id}`);

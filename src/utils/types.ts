@@ -25,6 +25,7 @@ export interface Alert {
   assigned_to?: number;
   created_at: string;
   updated_at: string;
+  severity: 'warning' | 'critical';
 }
 
 export interface Sensor {
