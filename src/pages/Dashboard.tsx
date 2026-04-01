@@ -8,6 +8,8 @@ import { Navbar } from '../components/Navbar';
 import { SensorCard } from '../components/SensorCard';
 import { AlertTable } from '../components/AlertTable';
 import { Button } from '../components/ui/button';
+import { getSocket } from '../services/socket';
+
 
 export default function Dashboard() {
   const user = useAuthStore((state) => state.user);
@@ -17,8 +19,6 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [socket, setSocket] = useState<Socket | null>(null);
-
   // 1️⃣ Load initial sensors and alerts
   useEffect(() => {
     const loadData = async () => {
@@ -39,31 +39,23 @@ export default function Dashboard() {
     loadData();
   }, [user]);
 
-  // 2️⃣ Setup Socket.IO for live sensor updates
   useEffect(() => {
-    if (!user) return;
+  const socket = getSocket();
+  if (!socket) return;
 
-    // Connect to Socket.IO server
-    const newSocket = io('http://localhost:3000', {
-      query: { zone_id: user.zone_id, role: user.role },
-    });
-    setSocket(newSocket);
+  socket.on('sensor_updated', (updatedSensor: Sensor) => {
+    setSensors((prevSensors) =>
+      prevSensors.map((s) =>
+        s.id === updatedSensor.id ? { ...s, ...updatedSensor } : s
+      )
+    );
+  });
 
-    // Listen for live sensor updates
-    newSocket.on('sensor_updated', (updatedSensor: Sensor) => {
-      setSensors((prevSensors) =>
-        prevSensors.map((s) =>
-          s.id === updatedSensor.id ? { ...s, ...updatedSensor } : s
-        )
-      );
-    });
+  return () => {
+    socket.off('sensor_updated');
+  };
+}, []);
 
-    // Cleanup on unmount
-    return () => {
-      newSocket.disconnect();
-      setSocket(null);
-    };
-  }, [user]);
 
   return (
     <div className="min-h-screen bg-gray-50">
